@@ -23,6 +23,7 @@ export declare function rsaDecrypt(encodedMessage: string, privateKey: string): 
 export declare function rsaDecrypt64(encodedMessage: string, privateKey: string): Promise<string>;
 export declare function rsaSign(message: string, privateKey: string, hash?: string): Promise<string>;
 export declare function rsaSign64(message: string, privateKey: string, hash?: string): Promise<string>;
+export declare function rsaVerifyJwt(publicKeyPem: string, jwt: string): Promise<string>;
 export declare function rsaVerify(signature: string, message: string, publicKey: string, hash?: string): Promise<boolean>;
 export declare function rsaVerify64(signature: string, message: string, publicKey: string, hash?: string): Promise<boolean>;
 export declare function rsaImportKey(jwk: JWK): Promise<string>;

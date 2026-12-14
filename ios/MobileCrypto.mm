@@ -385,6 +385,22 @@ RCT_EXPORT_MODULE(MobileCrypto)
     }
 }
 
+- (void)rsaVerifyJwt:(NSString *)publicKeyPem
+                 jwt:(NSString *)jwt
+             resolve:(RCTPromiseResolveBlock)resolve
+              reject:(RCTPromiseRejectBlock)reject {
+    @try {
+        NSString *payload = [RSACrypto verifiedJwtPayload:jwt publicKeyPem:publicKeyPem];
+        if (payload) {
+            resolve(payload);
+        } else {
+            reject(@"-1", @"Invalid RS256 JWT", nil);
+        }
+    } @catch (NSException *exception) {
+        reject(@"-1", @"Invalid RS256 JWT", nil);
+    }
+}
+
 - (void)rsaVerify:(NSString *)signatureString
           message:(NSString *)message
         publicKey:(NSString *)publicKeyString

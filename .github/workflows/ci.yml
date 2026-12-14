@@ -27,7 +27,7 @@ jobs:
         run: yarn typecheck
 
   test:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -99,6 +99,10 @@ jobs:
           key: ${{ runner.os }}-gradle-${{ hashFiles('example/android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
             ${{ runner.os }}-gradle-
+
+      - name: Verify Android JWT signatures
+        working-directory: example/android
+        run: ./gradlew :rocket.chat_mobile-crypto:testDebugUnitTest --tests '*RsaVerifyJwtTest'
 
       - name: Build example for Android
         env:

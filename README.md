@@ -219,6 +219,7 @@ const checksum = await calculateFileChecksum('/path/to/file');
 
 - `rsaSign(message: string, privateKey: string, hash?: string): Promise<string>` - RSA signing
 - `rsaSign64(message: string, privateKey: string, hash?: string): Promise<string>` - RSA signing (base64)
+- `rsaVerifyJwt(publicKeyPem: string, jwt: string): Promise<string>` - Verify an RS256 JWT with an RSA public key in PEM format and return the signed UTF-8 payload. Rejects malformed tokens, other algorithms and invalid signatures. Accepts padded and unpadded base64url. Callers must validate any required claims, including expiration and audience.
 - `rsaVerify(signature: string, message: string, publicKey: string, hash?: string): Promise<boolean>` - RSA signature verification
 - `rsaVerify64(signature: string, message: string, publicKey: string, hash?: string): Promise<boolean>` - RSA signature verification (base64)
 

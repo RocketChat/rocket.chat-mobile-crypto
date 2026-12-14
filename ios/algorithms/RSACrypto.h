@@ -65,6 +65,8 @@ NS_ASSUME_NONNULL_BEGIN
  */
 + (nullable NSString *)signBase64:(NSString *)messageBase64 privateKeyPem:(NSString *)privateKeyPem hashAlgorithm:(nullable NSString *)hashAlgorithm;
 
++ (nullable NSString *)verifiedJwtPayload:(NSString *)jwt publicKeyPem:(NSString *)publicKeyPem;
+
 /**
  * Verify signature with RSA public key
  * @param signatureBase64 Base64-encoded signature

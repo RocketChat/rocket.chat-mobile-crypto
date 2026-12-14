@@ -178,6 +178,49 @@
     return nil;
 }
 
+static NSUInteger topLevelMemberCount(NSData *json) {
+    const uint8_t *bytes = json.bytes;
+    NSUInteger depth = 0;
+    NSUInteger count = 0;
+    BOOL inString = NO;
+    for (NSUInteger i = 0; i < json.length; ++i) {
+        uint8_t byte = bytes[i];
+        if (inString && byte == '\\') {
+            ++i;
+        } else if (byte == '"') {
+            inString = !inString;
+        } else if (!inString) {
+            if (byte == '{' || byte == '[') ++depth;
+            if (byte == '}' || byte == ']') --depth;
+            if (depth == 1 && byte == ':') ++count;
+        }
+    }
+    return count;
+}
+
++ (nullable NSString *)verifiedJwtPayload:(NSString *)jwt publicKeyPem:(NSString *)publicKeyPem {
+    NSArray<NSString *> *segments = [jwt componentsSeparatedByString:@"."];
+    if (segments.count != 3) return nil;
+    for (NSString *segment in segments) {
+        NSRange match = [segment rangeOfString:@"[A-Za-z0-9_-]+={0,2}" options:NSRegularExpressionSearch];
+        if (match.length == 0 || match.length != segment.length) return nil;
+        if ([segment hasSuffix:@"="] && segment.length % 4 != 0) return nil;
+    }
+
+    NSString *signature = [CryptoUtils base64FromBase64URL:segments[2]];
+    NSString *signingInput = [NSString stringWithFormat:@"%@.%@", segments[0], segments[1]];
+    if (![self verify:signature message:signingInput publicKeyPem:publicKeyPem hashAlgorithm:@"SHA256"]) return nil;
+
+    NSData *header = [CryptoUtils decodeBase64:[CryptoUtils base64FromBase64URL:segments[0]]];
+    if (!header || memchr(header.bytes, 0, header.length) || ![CryptoUtils utf8DataToString:header]) return nil;
+    id fields = [NSJSONSerialization JSONObjectWithData:header options:0 error:NULL];
+    if (![fields isKindOfClass:[NSDictionary class]] || ![fields[@"alg"] isEqual:@"RS256"]) return nil;
+    if ([fields count] != topLevelMemberCount(header)) return nil;
+
+    NSData *payload = [CryptoUtils decodeBase64:[CryptoUtils base64FromBase64URL:segments[1]]];
+    return payload ? [CryptoUtils utf8DataToString:payload] : nil;
+}
+
 + (BOOL)verify:(NSString *)signatureBase64 message:(NSString *)message publicKeyPem:(NSString *)publicKeyPem hashAlgorithm:(nullable NSString *)hashAlgorithm {
     SecKeyRef publicKey = [self createKeyFromPem:publicKeyPem isPublic:YES];
     if (!publicKey) return NO;

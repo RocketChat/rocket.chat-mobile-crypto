@@ -1,6 +1,8 @@
 package chat.rocket.mobilecrypto.algorithms
 
 import android.util.Base64
+import android.util.JsonReader
+import android.util.JsonToken
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.bridge.WritableMap
@@ -33,6 +35,37 @@ import org.bouncycastle.util.io.pem.PemWriter
  * RSA encryption, decryption, signing and key format conversion operations
  */
 object RSACrypto {
+
+    private val jwtSegment = Regex("[A-Za-z0-9_-]+={0,2}")
+
+    fun verifiedJwtPayload(publicKeyPem: String, jwt: String): String {
+        val segments = jwt.split('.', limit = 4)
+        require(segments.size == 3 && segments.all {
+            jwtSegment.matches(it) && (!it.endsWith('=') || it.length % 4 == 0)
+        })
+        val (header, payload, signature) = segments
+        val signatureBase64 = signature.replace('-', '+').replace('_', '/')
+        require(verify(signatureBase64, "$header.$payload", publicKeyPem, "SHA256"))
+        val headerJson = CryptoUtils.decodeBase64UrlSafe(header).decodeToString(throwOnInvalidSequence = true)
+        require(isRs256Header(headerJson))
+        return CryptoUtils.decodeBase64UrlSafe(payload).decodeToString(throwOnInvalidSequence = true)
+    }
+
+    private fun isRs256Header(header: String): Boolean = JsonReader(StringReader(header)).use { reader ->
+        val names = mutableSetOf<String>()
+        reader.beginObject()
+        while (reader.hasNext()) {
+            val name = reader.nextName()
+            if (!names.add(name)) return false
+            if (name == "alg") {
+                if (reader.nextString() != "RS256") return false
+            } else {
+                reader.skipValue()
+            }
+        }
+        reader.endObject()
+        "alg" in names && reader.peek() == JsonToken.END_DOCUMENT
+    }
 
     /**
      * Generate RSA key pair

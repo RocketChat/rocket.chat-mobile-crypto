@@ -37,6 +37,7 @@ export interface Spec extends TurboModule {
     rsaDecrypt64(encodedMessage: string, privateKey: string): Promise<string>;
     rsaSign(message: string, privateKey: string, hash?: string): Promise<string>;
     rsaSign64(message: string, privateKey: string, hash?: string): Promise<string>;
+    rsaVerifyJwt(publicKeyPem: string, jwt: string): Promise<string>;
     rsaVerify(signature: string, message: string, publicKey: string, hash?: string): Promise<boolean>;
     rsaVerify64(signature: string, message: string, publicKey: string, hash?: string): Promise<boolean>;
     calculateFileChecksum(filePath: string): Promise<string>;
