@@ -72,6 +72,7 @@ export interface Spec extends TurboModule {
     privateKey: string,
     hash?: string
   ): Promise<string>;
+  rsaVerifyJwt(publicKeyPem: string, jwt: string): Promise<string>;
   rsaVerify(
     signature: string,
     message: string,

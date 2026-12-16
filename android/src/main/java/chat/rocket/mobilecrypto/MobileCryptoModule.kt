@@ -219,6 +219,14 @@ class MobileCryptoModule(reactContext: ReactApplicationContext) :
     }
   }
 
+  override fun rsaVerifyJwt(publicKeyPem: String, jwt: String, promise: Promise) {
+    try {
+      promise.resolve(RSACrypto.verifiedJwtPayload(publicKeyPem, jwt))
+    } catch (exception: Exception) {
+      promise.reject("-1", "Invalid RS256 JWT", exception)
+    }
+  }
+
   override fun rsaVerify(signatureString: String, message: String, publicKeyString: String, hash: String?, promise: Promise) {
     try {
       val result = RSACrypto.verify(signatureString, message, publicKeyString, hash)

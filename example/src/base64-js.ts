@@ -1,13 +1,11 @@
 /* eslint-disable no-bitwise */
 // https://github.com/beatgammit/base64-js/blob/master/index.js
 
-const lookup: string[] = [];
 const revLookup: number[] = [];
 const Arr = typeof Uint8Array !== 'undefined' ? Uint8Array : Array;
 
 const code = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 for (let i = 0, len = code.length; i < len; i += 1) {
-  lookup[i] = code[i];
   revLookup[code.charCodeAt(i)] = i;
 }
 
@@ -33,7 +31,7 @@ const getLens = (b64: string) => {
 
   const placeHoldersLen = validLen === len ? 0 : 4 - (validLen % 4);
 
-  return [validLen, placeHoldersLen];
+  return [validLen, placeHoldersLen] as const;
 };
 
 // base64 is 4/3 + up to two characters of the original data
@@ -41,11 +39,14 @@ export const byteLength = (b64: string): number => {
   const lens = getLens(b64);
   const validLen = lens[0];
   const placeHoldersLen = lens[1];
-  return ((validLen + placeHoldersLen) * 3) / 4 - placeHoldersLen;
+  return decodedLength(validLen, placeHoldersLen);
 };
 
-const _byteLength = (b64: string, validLen: number, placeHoldersLen: number) =>
+const decodedLength = (validLen: number, placeHoldersLen: number) =>
   ((validLen + placeHoldersLen) * 3) / 4 - placeHoldersLen;
+
+const sextet = (value: string, index: number) =>
+  revLookup[value.charCodeAt(index)] ?? 0;
 
 export const toByteArray = (b64: string): any[] | Uint8Array => {
   let tmp;
@@ -53,7 +54,7 @@ export const toByteArray = (b64: string): any[] | Uint8Array => {
   const validLen = lens[0];
   const placeHoldersLen = lens[1];
 
-  const arr = new Arr(_byteLength(b64, validLen, placeHoldersLen));
+  const arr = new Arr(decodedLength(validLen, placeHoldersLen));
 
   let curByte = 0;
 
@@ -63,10 +64,10 @@ export const toByteArray = (b64: string): any[] | Uint8Array => {
   let i;
   for (i = 0; i < len; i += 4) {
     tmp =
-      (revLookup[b64.charCodeAt(i)] << 18) |
-      (revLookup[b64.charCodeAt(i + 1)] << 12) |
-      (revLookup[b64.charCodeAt(i + 2)] << 6) |
-      revLookup[b64.charCodeAt(i + 3)];
+      (sextet(b64, i) << 18) |
+      (sextet(b64, i + 1) << 12) |
+      (sextet(b64, i + 2) << 6) |
+      sextet(b64, i + 3);
     arr[curByte] = (tmp >> 16) & 0xff;
     curByte += 1;
     arr[curByte] = (tmp >> 8) & 0xff;
@@ -76,18 +77,16 @@ export const toByteArray = (b64: string): any[] | Uint8Array => {
   }
 
   if (placeHoldersLen === 2) {
-    tmp =
-      (revLookup[b64.charCodeAt(i)] << 2) |
-      (revLookup[b64.charCodeAt(i + 1)] >> 4);
+    tmp = (sextet(b64, i) << 2) | (sextet(b64, i + 1) >> 4);
     arr[curByte] = tmp & 0xff;
     curByte += 1;
   }
 
   if (placeHoldersLen === 1) {
     tmp =
-      (revLookup[b64.charCodeAt(i)] << 10) |
-      (revLookup[b64.charCodeAt(i + 1)] << 4) |
-      (revLookup[b64.charCodeAt(i + 2)] >> 2);
+      (sextet(b64, i) << 10) |
+      (sextet(b64, i + 1) << 4) |
+      (sextet(b64, i + 2) >> 2);
     arr[curByte] = (tmp >> 8) & 0xff;
     curByte += 1;
     arr[curByte] = tmp & 0xff;
@@ -98,10 +97,10 @@ export const toByteArray = (b64: string): any[] | Uint8Array => {
 };
 
 const tripletToBase64 = (num: number) =>
-  lookup[(num >> 18) & 0x3f] +
-  lookup[(num >> 12) & 0x3f] +
-  lookup[(num >> 6) & 0x3f] +
-  lookup[num & 0x3f];
+  code.charAt((num >> 18) & 0x3f) +
+  code.charAt((num >> 12) & 0x3f) +
+  code.charAt((num >> 6) & 0x3f) +
+  code.charAt(num & 0x3f);
 
 const encodeChunk = (
   uint8: number[] | Uint8Array,
@@ -112,9 +111,9 @@ const encodeChunk = (
   const output = [];
   for (let i = start; i < end; i += 3) {
     tmp =
-      ((uint8[i] << 16) & 0xff0000) +
-      ((uint8[i + 1] << 8) & 0xff00) +
-      (uint8[i + 2] & 0xff);
+      (((uint8[i] ?? 0) << 16) & 0xff0000) +
+      (((uint8[i + 1] ?? 0) << 8) & 0xff00) +
+      ((uint8[i + 2] ?? 0) & 0xff);
     output.push(tripletToBase64(tmp));
   }
   return output.join('');
@@ -140,12 +139,12 @@ export const fromByteArray = (uint8: number[] | Uint8Array): string => {
 
   // pad the end with zeros, but make sure to not forget the extra bytes
   if (extraBytes === 1) {
-    tmp = uint8[len - 1];
-    parts.push(`${lookup[tmp >> 2] + lookup[(tmp << 4) & 0x3f]}==`);
+    tmp = uint8[len - 1] ?? 0;
+    parts.push(`${code.charAt(tmp >> 2) + code.charAt((tmp << 4) & 0x3f)}==`);
   } else if (extraBytes === 2) {
-    tmp = (uint8[len - 2] << 8) + uint8[len - 1];
+    tmp = ((uint8[len - 2] ?? 0) << 8) + (uint8[len - 1] ?? 0);
     parts.push(
-      `${lookup[tmp >> 10] + lookup[(tmp >> 4) & 0x3f] + lookup[(tmp << 2) & 0x3f]}=`
+      `${code.charAt(tmp >> 10) + code.charAt((tmp >> 4) & 0x3f) + code.charAt((tmp << 2) & 0x3f)}=`
     );
   }
 

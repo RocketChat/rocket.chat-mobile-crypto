@@ -142,6 +142,13 @@ export function rsaSign64(
   return MobileCrypto.rsaSign64(message, privateKey, hash);
 }
 
+export function rsaVerifyJwt(
+  publicKeyPem: string,
+  jwt: string
+): Promise<string> {
+  return MobileCrypto.rsaVerifyJwt(publicKeyPem, jwt);
+}
+
 export function rsaVerify(
   signature: string,
   message: string,
